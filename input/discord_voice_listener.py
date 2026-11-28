@@ -16,6 +16,12 @@ import time
 from discord.ext import voice_recv
 from rich import print
 
+
+def _plain(text):
+    """Escape "[" so heard words and names can't break the coloured console
+    line (same as discord_bot._plain)."""
+    return re.sub(r"(\\*)\[", lambda m: m.group(1) * 2 + "\\[", str(text))
+
 _SAMPLE_RATE = 16000
 _DISCORD_RATE = 48000
 
@@ -29,8 +35,13 @@ class VoskVoiceSink(voice_recv.AudioSink):
     """
 
     def __init__(self, model, wake_words, active_window=8, on_text=None,
-                 busy_fn=None, wake_partial_arm=False, min_command_words=3):
+                 busy_fn=None, wake_partial_arm=False, min_command_words=3,
+                 name_for=None):
         self.model = model
+        # Turns a Discord user into the name passed to on_text. The bridge
+        # passes one that also carries the user's permanent ID and unique
+        # username (DiscordName); on its own it's just the display name.
+        self.name_for = name_for or (lambda user: user.display_name)
         self.wake_words = [w.lower() for w in wake_words if w.strip()]
         self.active_window = active_window
         self.on_text = on_text
@@ -72,9 +83,9 @@ class VoskVoiceSink(voice_recv.AudioSink):
         pcm_16k, state._ratecv_state = audioop.ratecv(pcm_mono, 2, 1, _DISCORD_RATE, _SAMPLE_RATE, state._ratecv_state)
 
         try:
-            state.feed(pcm_16k, self.on_text, self.busy_fn, user.display_name)
+            state.feed(pcm_16k, self.on_text, self.busy_fn, self.name_for(user))
         except Exception as e:
-            print(f"[red]VC feed error: {e}")
+            print(f"[red]VC feed error: {_plain(e)}")
 
     def wants_opus(self):
         return False
@@ -123,7 +134,7 @@ class _UserState:
         try:
             accepted = self.recognizer.AcceptWaveform(pcm_16k)
         except Exception as e:
-            print(f"[red]VC Vosk error: {e}")
+            print(f"[red]VC Vosk error: {_plain(e)}")
             return
 
         if busy_fn and busy_fn():
@@ -158,7 +169,7 @@ class _UserState:
             wake, rest = self._match_wake(partial)
             if wake and rest and not self._dispatch_sent \
                     and len(rest.split()) >= self._min_command_words:
-                print(f"[cyan]  (VC wake '{wake}' live) >> {rest}")
+                print(f"[cyan]  (VC wake '{_plain(wake)}' live) >> {_plain(rest)}")
                 self._dispatch(on_text, display_name, rest, live=True)
                 self._dispatch_sent = True
                 self.active_until = now + self.active_window
@@ -173,7 +184,7 @@ class _UserState:
         wake, rest = self._match_wake(text)
         if wake and rest:
             if not self._dispatch_sent:
-                print(f"[cyan]  (VC wake '{wake}') >> {rest}")
+                print(f"[cyan]  (VC wake '{_plain(wake)}') >> {_plain(rest)}")
                 self._dispatch(on_text, display_name, rest)
             self.active_until = time.time() + self.active_window
             self._dispatch_sent = False
@@ -182,7 +193,7 @@ class _UserState:
             self.active_until = time.time() + self.active_window
             self._dispatch_sent = False
         elif active:
-            print(f"[cyan]  (VC) {display_name} >> {text}")
+            print(f"[cyan]  (VC) {_plain(display_name)} >> {_plain(text)}")
             self._dispatch(on_text, display_name, text)
             self.active_until = time.time() + min(self.active_window, 4) + 2
         elif self._dispatch_sent:

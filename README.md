@@ -17,7 +17,9 @@ voice channel audio.
 The bridge calls your `on_text(display, formatted, channel_id)` callback for
 every gated message:
 
-- `display` — the author's display name
+- `display` — the author's display name; it also carries `display.user_id`
+  and `display.username`, which (unlike the display name) can't be copied by
+  someone else. Use those to recognise people. See INTEGRATION.md.
 - `formatted` — ready-to-log line like
   `"[Discord viewer 'Name' says]: hello bot"`
 - `channel_id` — the originating text channel ID (int, or `None` for VC speech)
@@ -45,7 +47,8 @@ def on_text(display, formatted, channel_id=None):
 ```
 
 The `bridge.send_text()` helper posts to one channel, or to all allowed
-channels when `channel_id` is `None`.
+channels when `channel_id` is `None`. It never pings anyone: if a viewer gets
+the AI to say `@everyone`, it shows as text but notifies nobody.
 
 ## The bridge
 

@@ -53,9 +53,10 @@ INTEGRATION.md.
 --------------------------------------------------------------------------------
  2) INSTALL (in this folder)
 --------------------------------------------------------------------------------
-  python -m venv venv
-  venv\Scripts\activate           (Windows)
-  # or: source venv/bin/activate  (macOS/Linux)
+  python -m venv .venv
+  .venv\Scripts\activate          (Windows)
+  # or: source .venv/bin/activate (macOS/Linux)
+  (The .bat launchers look for the venv in a folder called .venv.)
   pip install -r requirements.txt
 
   ALSO: install FFmpeg and put it on your PATH (https://ffmpeg.org/download.html).
@@ -72,7 +73,10 @@ INTEGRATION.md.
   Copy .env.example to .env and fill in:
     DISCORD_BOT_TOKEN        = the token from step 1b
     DISCORD_TEXT_CHANNEL_IDS = channel ID(s) from step 1g (comma-separated)
-    DISCORD_OWNER_NAME       = your display name (optional, always replies to you)
+    DISCORD_OWNER_NAME       = your display name (optional, for your reference)
+    DISCORD_OWNER_ID         = your Discord user ID (optional; only you can use
+                               !join / !leave). Developer Mode on, right-click
+                               yourself > Copy User ID.
     DISCORD_VC_LISTEN        = 1 if you want voice-channel wake-word listening
     VOSK_MODEL_PATH          = path to the unzipped Vosk model (if VC listen)
 

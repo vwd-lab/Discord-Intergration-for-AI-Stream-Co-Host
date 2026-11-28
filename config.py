@@ -18,10 +18,16 @@ DISCORD_TEXT_CHANNEL_IDS = [
     int(x) for x in os.getenv("DISCORD_TEXT_CHANNEL_IDS", "").replace(" ", "").split(",")
     if x.strip().lstrip("-").isdigit()
 ]
-DISCORD_VOICE_CHANNEL_ID = int(os.getenv("DISCORD_VOICE_CHANNEL_ID", "0") or 0)
+# Voice channel the demo joins at start (digits; blank/0 = only with !join).
+_vc_id = os.getenv("DISCORD_VOICE_CHANNEL_ID", "").strip()
+DISCORD_VOICE_CHANNEL_ID = int(_vc_id) if _vc_id.isdigit() else 0
 DISCORD_OWNER_NAME = os.getenv("DISCORD_OWNER_NAME", "").strip()
-DISCORD_BATCH_SIZE = max(1, int(os.getenv("DISCORD_BATCH_SIZE", "1")))
-DISCORD_FLUSH_SECONDS = int(os.getenv("DISCORD_FLUSH_SECONDS", "30"))
+# Your own Discord user ID (Developer Mode on, right-click yourself > Copy User
+# ID). Identifies you for owner-only things such as the demo's !join/!leave.
+# A display name can't: anyone can change theirs to match yours.
+DISCORD_OWNER_ID = os.getenv("DISCORD_OWNER_ID", "").strip()
+# (DISCORD_BATCH_SIZE / DISCORD_FLUSH_SECONDS were removed: nothing used them -
+# every gated message goes straight to on_text. Batch in your own bot if needed.)
 DISCORD_VC_LISTEN = os.getenv("DISCORD_VC_LISTEN", "0") == "1"
 
 # --- Wake words / voice ---
