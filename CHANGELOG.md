@@ -29,7 +29,10 @@ This is not a git repository, so versions are tracked here by date instead of co
 - Fixed Discord small issues (Fix 28): voice WAV files pile-up fixed; the Co-Host's Discord status light now shows real state; `DISCORD_BATCH_SIZE`/`DISCORD_FLUSH_SECONDS` removed (did nothing); voice channel ID is actually joined by the demo at start; demo shows colours properly; `README.txt` names the venv `.venv`.
 - Fixed Discord voice (Fix 36): `!discord join [channel]` / `!discord leave` / `!discord status` (streamer only) lets the bot join a Discord voice channel and play everything it says there too. `DISCORD_VOICE_CHANNEL_ID` now auto-joins at start. New `DISCORD_VC_SPEAK=0` keeps the bot quiet in the voice channel (listening only).
 - Co-Host: `main.py` now routes Discord messages via `_discord_user()` (unique username / user ID, not just display name) and dispatches `!discord` commands (streamer only).
+- Housekeeping (Fix 30): `.env.example` and `.gitignore` added; `.env` values with `#` or quotes are saved correctly; `.env` is read from this folder and a missing python-dotenv is reported; dependency versions limited to tested versions; `install.bat` sets up the Python environment.
 
 ## Planned
+
+- (none yet — log changes here as they land)
 
 - (none yet — log changes here as they land)
