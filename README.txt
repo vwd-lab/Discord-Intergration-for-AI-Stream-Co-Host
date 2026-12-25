@@ -53,6 +53,9 @@ INTEGRATION.md.
 --------------------------------------------------------------------------------
  2) INSTALL (in this folder)
 --------------------------------------------------------------------------------
+  Easiest (Windows): double-click install.bat. It does the steps below.
+
+  By hand:
   python -m venv .venv
   .venv\Scripts\activate          (Windows)
   # or: source .venv/bin/activate (macOS/Linux)

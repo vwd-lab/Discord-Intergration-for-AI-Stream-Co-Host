@@ -7,7 +7,6 @@ without touching .env by hand.
 Works whether you are plugging into Radeon AI Co-Host or your own custom bot.
 """
 
-import json
 import os
 import subprocess
 import sys
@@ -15,6 +14,10 @@ import queue
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox, scrolledtext
+
+# .env reading/writing is shared with the setup wizard, so both quote values
+# the same way and keep your other lines and comments.
+from setup_wizard import HEADER as ENV_HEADER, read_env, write_env
 
 # ---------------------------------------------------------------------------
 # Running the bridge without freezing the window
@@ -145,30 +148,25 @@ DEFAULT_ENV = {
 
 
 def load_env():
-    if os.path.exists(ENV_PATH):
-        try:
-            data = {}
-            with open(ENV_PATH, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith("#") or "=" not in line:
-                        continue
-                    k, v = line.split("=", 1)
-                    data[k.strip()] = v.strip()
-            return data
-        except Exception:
-            pass
-    return dict(DEFAULT_ENV)
+    """The settings in .env (with the defaults for any that are missing)."""
+    env = dict(DEFAULT_ENV)
+    try:
+        env.update(read_env(ENV_PATH)[1])
+    except (OSError, UnicodeError):
+        pass
+    return env
 
 
 def save_env(env):
-    lines = ["# Discord bridge configuration — written by setup_discord_gui.bat / discord_gui.py",
-             "# Edit by hand or re-run setup_discord_gui.bat to change values.",
-             ""]
-    for k, v in env.items():
-        lines.append(f"{k}={v}")
-    with open(ENV_PATH, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    """Save the window's settings into .env.
+
+    Before, this rewrote .env from scratch with the values unquoted: any other
+    lines or comments were lost, and a value containing " #" was cut short
+    when the bridge read it back. Now it updates .env like the setup wizard
+    does (quoting values that need it) and writes it in one step.
+    """
+    lines, _ = read_env(ENV_PATH)
+    write_env(ENV_PATH, lines, env, ENV_HEADER)
 
 
 class DiscordBridgeGUI(tk.Tk):
@@ -335,9 +333,14 @@ class DiscordBridgeGUI(tk.Tk):
 
     def _save_env(self):
         env = self._collect_env()
-        save_env(env)
+        try:
+            save_env(env)
+        except OSError as e:
+            messagebox.showerror("Not saved", f"Could not write .env: {e}")
+            return False
         self.env = env
         messagebox.showinfo("Saved", ".env written.")
+        return True
 
     # ------------------------------------------------------------------ bridge process
 
@@ -354,7 +357,11 @@ class DiscordBridgeGUI(tk.Tk):
             messagebox.showwarning("Missing channels", "Please set at least one text channel ID.")
             return
 
-        save_env(env)
+        try:
+            save_env(env)
+        except OSError as e:
+            messagebox.showerror("Start failed", f"Could not write .env: {e}")
+            return
         self.env = env
 
         script = os.path.join(ROOT, "demo_main.py")

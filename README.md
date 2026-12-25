@@ -105,6 +105,7 @@ python demo_main.py
 |---|---|
 | `demo_main.py` | Production wiring harness (Discord bridge → your `on_text()` → replies) |
 | `discord_gui.py` | tkinter GUI launcher (stdlib only) |
+| `install.bat` | One-time install: creates `.venv` and installs the requirements |
 | `setup_discord_gui.bat` | Interactive setup: prompts, writes `.env`, launches GUI |
 | `start_discord_gui.bat` | Double-click launcher (uses existing `.env`) |
 | `config.json` | Your saved configuration (GUI tracking) |
@@ -118,7 +119,14 @@ python demo_main.py
 ## Requirements
 
 - Python 3
-- `pip install discord.py discord-ext-voice-recv davey vosk rich`
+- **Easiest:** double-click `install.bat` once. It creates `.venv` in this folder
+  and installs everything below into it; the `.bat` launchers use it automatically.
+  (Using the kit inside the Co-Host? Run the Co-Host's `install.bat` instead.)
+- Or by hand: `pip install -r requirements.txt`. The versions there are pinned on purpose:
+  voice listening relies on the inner workings of `discord-ext-voice-recv` and
+  on discord.py 2.7's DAVE voice encryption, so other versions can quietly
+  break it. When voice listening starts, the bridge checks these and says
+  what's missing.
 - FFmpeg on `PATH` for VC playback (`play_in_vc`)
 
 The GUI (`discord_gui.py`) uses tkinter only, so no extra packages are needed

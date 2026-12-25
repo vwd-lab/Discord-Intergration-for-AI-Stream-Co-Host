@@ -6,11 +6,34 @@ input/discord_bot.py standalone, nothing more.
 """
 import os
 
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ENV_FILE = os.path.join(_HERE, ".env")
+
 try:
     from dotenv import load_dotenv
-    load_dotenv()
+    # This folder's .env (interpolate=False: values are read literally;
+    # python-dotenv would otherwise replace "${...}" inside a value).
+    load_dotenv(dotenv_path=_ENV_FILE, interpolate=False)
 except ImportError:
-    pass  # .env optional; env vars read from the OS directly
+    # .env is optional (settings can come from the OS environment), but if
+    # there IS one, say it's being ignored instead of running without a token.
+    if os.path.exists(_ENV_FILE):
+        print("[Discord kit] python-dotenv isn't installed, so the settings in .env are "
+              "being IGNORED. Fix: python -m pip install -r requirements.txt")
+
+
+def _num(name, default, kind=int):
+    """A number setting from .env. A typo (or a blank value) is reported and
+    the default used, instead of a crash before anything starts."""
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return kind(default)
+    try:
+        return kind(raw)
+    except ValueError:
+        print(f"Warning: {name}={raw!r} in .env isn't a valid number; using {default}.")
+        return kind(default)
+
 
 # --- Discord ---
 DISCORD_BOT_TOKEN = os.getenv("DISCORD_BOT_TOKEN", "").strip()
@@ -32,14 +55,16 @@ DISCORD_VC_LISTEN = os.getenv("DISCORD_VC_LISTEN", "0") == "1"
 
 # --- Wake words / voice ---
 WAKE_WORDS = [w.strip().lower() for w in os.getenv("WAKE_WORDS", "bot name,bot").split(",") if w.strip()]
-WAKE_ACTIVE_WINDOW = int(os.getenv("WAKE_ACTIVE_WINDOW", "8"))
+WAKE_ACTIVE_WINDOW = _num("WAKE_ACTIVE_WINDOW", "8")
 WAKE_PARTIAL_ARM = os.getenv("WAKE_PARTIAL_ARM", "0") == "1"
 
 # --- Vosk ---
-VOSK_MODEL_PATH = os.getenv(
-    "VOSK_MODEL_PATH",
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "vosk-model-small-en-us"),
-)
+# Blank = models/vosk-model-small-en-us in this folder. A relative path is
+# taken from this folder too (it used to depend on where you started it from).
+VOSK_MODEL_PATH = (os.getenv("VOSK_MODEL_PATH", "").strip()
+                   or os.path.join("models", "vosk-model-small-en-us"))
+if not os.path.isabs(VOSK_MODEL_PATH):
+    VOSK_MODEL_PATH = os.path.join(_HERE, VOSK_MODEL_PATH)
 
 # --- Other ---
 IGNORED_USERS = [u.strip().lower() for u in os.getenv("IGNORED_USERS", "").split(",") if u.strip()]
